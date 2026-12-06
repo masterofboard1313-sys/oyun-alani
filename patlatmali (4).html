@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Patlatmalıchess">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<title>Patlatmalıchess</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f1ea;--fg:#1d1b18;--card:#fff;--light:#f0d9b5;--dark:#b58863;--sel:#f6e05e;--mv:rgba(40,160,70,.55);--bad:#d9382b;--muted:#6b665e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1a18;--fg:#f1ede4;--card:#262421;--light:#d8c39c;--dark:#8a6a4a;--muted:#a39d92}}
+:root[data-theme="dark"]{--bg:#1b1a18;--fg:#f1ede4;--card:#262421;--light:#d8c39c;--dark:#8a6a4a;--muted:#a39d92}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px}
+h1{margin:4px 0;font-size:1.6rem}
+h2{margin:0;font-size:1.2rem}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 12px;text-align:center;max-width:480px}
+.hide{display:none!important}
+
+/* Tahta */
+#game{--bs:min(calc(100vw - 32px),520px,max(260px,calc(100dvh - 300px)))}#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:var(--bs);height:var(--bs);box-shadow:0 0 0 4px var(--card);border-radius:4px;overflow:hidden}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;font-size:calc(var(--bs)/8*.78);font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",system-ui,sans-serif;cursor:pointer;user-select:none;line-height:1}
+.sq.l{background-color:var(--light)}.sq.d{background-color:var(--dark)}.sq.l,.sq.d{background-image:var(--tex,none)}
+.sq.sel{background:var(--sel)!important}
+.sq.last{box-shadow:inset 0 0 0 3px rgba(246,224,94,.8)}
+.sq.chk{background:var(--bad)!important}
+.sq.mv::before{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:var(--mv)}
+.sq.mv.cap::before{width:86%;height:86%;background:none;border:4px solid var(--bad)}
+/* Tahta temaları */
+:root{--wood:repeating-linear-gradient(90deg,rgba(80,40,0,.05) 0 1px,transparent 1px 6px),linear-gradient(135deg,rgba(255,255,255,.14),rgba(0,0,0,.07));
+--marb:radial-gradient(ellipse at 20% 30%,rgba(255,255,255,.35),transparent 55%),repeating-linear-gradient(115deg,transparent 0 14px,rgba(0,0,0,.05) 14px 15px,transparent 15px 31px);
+--sheen:linear-gradient(135deg,rgba(255,255,255,.1),rgba(0,0,0,.08))}
+[data-board=ahsap]{--light:#f0d9b5;--dark:#b58863;--tex:var(--wood)}
+[data-board=ceviz]{--light:#cfa77a;--dark:#744a31;--tex:var(--wood)}
+[data-board=mermer]{--light:#ecebe7;--dark:#8f9ba8;--tex:var(--marb)}
+[data-board=yesil]{--light:#eeeed2;--dark:#6f9150;--tex:var(--sheen)}
+[data-board=gece]{--light:#b5c2d3;--dark:#4a617f;--tex:var(--sheen)}
+/* Taş temaları */
+[data-pieces=klasik]{--wa:#fff;--wb:#e8e8e8;--we:#000;--ba:#2b2b2b;--bb:#050505;--be:rgba(255,255,255,.75)}
+[data-pieces=ahsap]{--wa:#f8e4b8;--wb:#d4a862;--we:#4e3010;--ba:#6a4020;--bb:#2a160a;--be:rgba(240,200,140,.6)}
+[data-pieces=mermer]{--wa:#fff;--wb:#cdd5de;--we:#67717d;--ba:#515761;--bb:#14161a;--be:rgba(180,190,200,.7)}
+[data-pieces=metal]{--wa:#f6f8fa;--wb:#98a2ad;--we:#39434d;--ba:#ffe27a;--bb:#b8860b;--be:#5a3d00}
+[data-pieces=cam]{--wa:#ecfcff;--wb:#8fd3f0;--we:#2a7ea1;--ba:#7a58c8;--bb:#2a1670;--be:rgba(205,190,255,.8)}
+.w,.b{display:block;line-height:1;color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text}
+.w{background-image:linear-gradient(165deg,var(--wa),var(--wb));filter:drop-shadow(0 0 .5px var(--we)) drop-shadow(0 0 .5px var(--we)) drop-shadow(0 2px 1.5px rgba(0,0,0,.45))}
+.b{background-image:linear-gradient(165deg,var(--ba),var(--bb));filter:drop-shadow(0 0 .5px var(--be)) drop-shadow(0 0 .5px var(--be)) drop-shadow(0 2px 1.5px rgba(0,0,0,.5))}
+.sq.boom::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(20,10,5,.8),rgba(20,10,5,.3) 65%,transparent 85%);animation:scorch 3s ease-out forwards;pointer-events:none}
+@keyframes scorch{0%{opacity:0}8%{opacity:1}100%{opacity:0}}
+#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:50}
+#bw{position:relative}
+#game{display:flex;flex-direction:column;align-items:center}
+/* Oyuncu çubukları ve avatar */
+.pbar{width:var(--bs);display:flex;align-items:center;gap:10px;padding:6px 8px;margin:6px 0;border-radius:10px;background:var(--card);border:2px solid transparent;transition:border-color .2s}
+.pbar.turn{border-color:var(--sel)}
+.nm{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.streak{font-weight:800;color:#ff9a1f;text-shadow:0 0 8px #ff5a00,0 0 2px #ffd36b;animation:flame 1s ease-in-out infinite alternate}
+.streak.hide{display:none}
+@keyframes flame{from{text-shadow:0 0 5px #ff5a00,0 0 2px #ffd36b;transform:scale(1)}to{text-shadow:0 0 12px #ff3d00,0 0 4px #ffe08a;transform:scale(1.08)}}
+.pbar .clk{margin-left:auto;font:700 1.05rem ui-monospace,Menlo,Consolas,monospace;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.18);color:var(--muted);flex:none}
+.pbar.turn .clk{color:inherit}
+.pbar .clk.low{background:#b3261e;color:#fff}
+.pbar .pn{display:flex;flex-direction:column;line-height:1.25;text-align:left;min-width:0}
+.pbar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar .pn span{font-size:.8rem;color:var(--muted)}
+.av{width:40px;height:40px;flex:none;border-radius:50%;background:#8a6a4a center/cover no-repeat;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem}
+.av.big{width:88px;height:88px;font-size:2rem;cursor:pointer;border:3px solid var(--card);box-shadow:0 0 0 2px var(--muted)}
+/* Tema penceresi */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal .card{max-height:90dvh;overflow:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 10px;border-radius:10px;background:var(--bg);color:var(--fg);border:2px solid transparent;font-size:.8rem;min-width:72px}
+.chip.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--fg)}
+.sw{display:block;width:44px;height:30px;border-radius:6px;background:linear-gradient(135deg,var(--light) 50%,var(--dark) 50%)}
+.chipp{display:flex;align-items:center;gap:2px;height:30px;font-size:28px;line-height:1}
+.chipp i{font-style:normal}
+#pv{--bs:320px;display:grid;grid-template-columns:repeat(6,40px);grid-template-rows:repeat(2,40px);border-radius:6px;overflow:hidden}
+/* Uygulama hissi */
+html,body{overscroll-behavior:none}
+body{min-height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+input,textarea{-webkit-user-select:text;user-select:text}
+body[data-v=game] h1,body[data-v=game] #tag,body[data-v=game] .rules{display:none}
+details.rules summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){.sq.boom::after{animation-duration:.01s}}
+#info{margin:12px 0 2px;color:var(--muted);font-size:.95rem;text-align:center}
+#msg{margin:4px 0 10px;font-weight:600;font-size:1.1rem;min-height:1.5em;text-align:center;white-space:pre-line}
+
+/* Düğmeler, kartlar */
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+button{background:var(--fg);color:var(--bg);border:0;border-radius:8px;padding:10px 16px;font-size:1rem;cursor:pointer}
+button.alt{background:var(--card);color:var(--fg);border:1px solid var(--muted)}
+button.small{padding:6px 12px;font-size:.85rem}
+input{padding:10px;font-size:1rem;border-radius:8px;border:1px solid var(--muted);background:var(--card);color:var(--fg);width:100%;text-align:center}
+textarea{width:min(92vw,420px);height:90px;padding:8px;font-size:.75rem;border-radius:8px;border:1px solid var(--muted);background:var(--card);color:var(--fg);word-break:break-all}
+.card{background:var(--card);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(100%,420px);text-align:center}
+.card .sub{margin:0}
+.stats{display:flex;gap:18px;justify-content:center}
+.stats div{display:flex;flex-direction:column;align-items:center}
+.stats b{font-size:1.4rem}
+.stats span{font-size:.75rem;color:var(--muted)}
+#pName{font-size:1.2rem;font-weight:700}
+#lobby,#p2p{display:flex;flex-direction:column;align-items:center;gap:10px;margin:10px 0}
+#p2p{max-width:460px;text-align:center}
+#roomCode{font-size:2.6rem;font-weight:800;letter-spacing:.25em;padding-left:.25em}
+#qr{background:#fff;padding:8px;border-radius:8px;line-height:0}
+#qr:empty{display:none}
+#pzBox{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
+#pzBox.hide{display:none}
+#pzT{font-weight:700}
+#pzM{min-height:1.4em;font-size:.9rem;color:var(--muted)}
+#pz{--bs:min(calc(100vw - 48px),340px);display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:var(--bs);height:var(--bs);box-shadow:0 0 0 4px var(--card);border-radius:4px;overflow:hidden}
+#pz.ok{box-shadow:0 0 0 4px #2e9e4f}
+#pz.no{animation:pzno .35s}
+@keyframes pzno{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#codeIn{width:200px;font-size:1.3rem;text-transform:uppercase;letter-spacing:4px}
+.rules{margin-top:16px;max-width:520px;background:var(--card);border-radius:10px;padding:12px 16px;font-size:.9rem;line-height:1.5}
+.rules b{display:block;margin-bottom:4px}
+</style>
+</head>
+<body>
+<h1>💥 Patlatmalıchess</h1>
+<p class="sub" id="tag">Normal satranç, tek farkla: bir taş alındığında patlama olur!</p>
+
+<!-- 1) KAYIT: siteye girince ilk bu ekran çıkar -->
+<div id="signup" class="card hide">
+ <h2>Kaydol</h2>
+ <div class="av big" id="avSign" onclick="$('photoIn').click()"></div>
+ <button class="alt small" onclick="$('photoIn').click()">📷 Profil fotoğrafı ekle (isteğe bağlı)</button>
+ <p class="sub">Başlamak için bir oyuncu adı seç. Elo puanın ve galibiyet sayın bu ada kaydedilir. Aynı adı yazarsan kayıtlı hesabına girersin.</p>
+ <input id="nameIn" maxlength="16" placeholder="Oyuncu adın" autocomplete="off" onkeydown="if(event.key==='Enter')signIn()">
+ <button onclick="signIn()">Kaydol / Giriş yap</button>
+ <div id="regMsg" class="sub"></div>
+</div>
+
+<!-- 2) LOBİ -->
+<div id="lobby" class="hide">
+ <div class="card">
+  <div class="av big" id="avMe" onclick="$('photoIn').click()"></div>
+  <div class="nm"><div id="pName"></div><span class="streak hide" id="pStreak"></span></div>
+  <div class="stats">
+   <div><b id="pElo"></b><span>Elo</span></div>
+   <div><b id="pW"></b><span>Galibiyet</span></div>
+   <div><b id="pL"></b><span>Mağlubiyet</span></div>
+   <div><b id="pD"></b><span>Beraberlik</span></div>
+  </div>
+  <div class="row">
+   <button class="alt small" onclick="$('photoIn').click()">📷 Fotoğraf</button>
+   <button class="alt small hide" id="bNoPhoto" onclick="setPhoto(null)">Kaldır</button>
+   <button class="alt small" onclick="signOut()">Çıkış yap</button>
+  </div>
+ </div>
+ <button onclick="matchStart()">⚡ Rakip bul (±200 Elo)</button>
+ <button class="alt" onclick="hostStart()">🌐 Arkadaşımla oyna: oda kur</button>
+ <button class="alt" onclick="guestStart()">🔑 Arkadaşımın kodunu gir</button>
+ <button class="alt" onclick="startLocal()">👥 Aynı cihazda oyna</button>
+ <button class="alt" onclick="openTheme()">🎨 Tahta ve taş teması</button>
+ <button class="alt hide" id="bInstall" onclick="installApp()">📲 Uygulamayı yükle</button>
+ <div id="lmsg" class="sub">Arkadaşınla 6 haneli kod, link ya da QR ile eşleş. Sadece çevrimiçi maçlar Elo'yu etkiler.</div>
+</div>
+
+<!-- 3) ÇEVRİMİÇİ BAĞLANTI: 6 haneli kod / link / QR -->
+<div id="p2p" class="hide">
+ <div id="p2t" class="sub"></div>
+ <div id="roomCode"></div>
+ <div id="qr"></div>
+<div id="pzBox" class="hide">
+ <div id="pzT"></div><div id="pz"></div><div id="pzM"></div>
+ <div class="row"><button class="alt small" onclick="pzHint()">💡 İpucu</button><button class="alt small" onclick="pzSkip()">⏭ Atla</button></div>
+</div>
+ <button class="alt hide" id="pcopy" onclick="copyInvite()"></button>
+ <input id="codeIn" class="hide" maxlength="6" placeholder="KOD" autocomplete="off" onkeydown="if(event.key==='Enter')joinRoom()">
+ <button class="hide" id="pgo" onclick="joinRoom()">Katıl</button>
+ <button class="alt" onclick="leave()">İptal</button>
+</div>
+
+<!-- 4) OYUN -->
+<div id="game" class="hide">
+ <div id="info"></div>
+ <div class="pbar" id="pTop"><div class="av" id="avTop"></div><div class="pn"><b id="nTop"></b><span id="eTop"></span></div><span class="clk" id="clkTop">1:30</span></div>
+ <div id="bw"><div id="board"></div></div>
+ <div class="pbar" id="pBot"><div class="av" id="avBot"></div><div class="pn"><b id="nBot"></b><span id="eBot"></span></div><span class="clk" id="clkBot">1:30</span></div>
+ <div id="msg"></div>
+ <div class="row">
+  <button class="alt" id="bMute" onclick="toggleMute()">🔊 Ses açık</button>
+  <button class="alt" onclick="openTheme()">🎨 Tema</button>
+  <button class="alt" onclick="leave()">Lobiye dön</button>
+ </div>
+ <div class="row"><button class="alt hide" id="bNew" onclick="newGame()">Yeni oyun</button></div>
+</div>
+
+<details class="rules"><summary><b style="display:inline">Nasıl oynanır?</b></summary><br><b>Kurallar</b>
+Normal satranç kuralları geçerlidir. Bir taş alındığında, alınan karenin kendisi ve çevresindeki 8 kare (toplam 9 kare) patlar; bu karelerdeki tüm taşlar (alan taş dahil) yok olur. Şah patlamanın içinde kalırsa o şahın sahibi kaybeder. Şah taş alamaz. Şahlar hiçbir zaman yan yana gelemez: şahları yan yana getiren hamle yasaktır. Aynı pozisyon 3 kez tekrarlanırsa oyun berabere biter. Her hamle için 1,5 dakika (90 saniye) süren var; süresi dolan oyuncu kaybeder. Piyon terfisi otomatik vezirdir. Her oyuncu ilk hamlesinde atı oynayamaz.<br><br>
+<b>Elo puanı</b>
+Herkes 1000 puanla başlar. Çevrimiçi maçta kazanırsan puanın artar, kaybedersen düşer; güçlü rakibi yenmek daha çok puan getirir. “Rakip bul” ile yalnızca senden en fazla 200 Elo farklı oyuncularla eşleşirsin. Üst üste kazandığın her maçta bir önceki galibiyetten 1 puan fazla alırsın (2. maç +1, 3. maç +2 bonus…); adının yanında 🔥 ile seri sayın görünür. Kaybettiğin an seri ve alev sıfırlanır, beraberlik seriyi bozmaz. Sonuçlar bu tarayıcıda saklanır. Aynı cihazdaki maçlar puanı etkilemez. Çevrimiçi maç sırasında lobiye dönmek mağlubiyet sayılır. Aynı rakiple art arda oynadığında (Yeni oyun ya da yeniden eşleşme) renkler her maçta değişir.<br><br>
+<b>Çevrimiçi oynamak için</b>
+Bir oyuncu “Çevrimiçi oyun kur”a basar; ekranda 6 haneli bir kod, bir link ve bir QR çıkar. Arkadaşı kodu “Arkadaşımın kodunu gir”e yazar ya da linke / QR'a dokunur; oyun kendiliğinden başlar. Kurucu Beyaz, katılan Siyah olur. Eşleşme için internet gerekir; hamleler iki oyuncu arasında doğrudan gider.</details>
+
+<canvas id="fx"></canvas>
+<input type="file" id="photoIn" accept="image/*" class="hide" onchange="pickPhoto(this)">
+<div id="themeDlg" class="modal hide" onclick="if(event.target===this)closeTheme()">
+ <div class="card">
+  <h2>Tahta ve taşlar</h2>
+  <div id="pv" data-board="ahsap" data-pieces="ahsap"></div>
+  <b>Tahta</b><div class="chips" id="chB"></div>
+  <b>Taşlar</b><div class="chips" id="chP"></div>
+  <div class="sub">Taş sesleri, seçtiğin tahta ve taşların malzemesine göre değişir.</div>
+  <div class="row"><button class="alt small" onclick="hit(1)">🔊 Taş sesi</button><button class="alt small" onclick="snd.boom()">💥 Patlama</button><button onclick="closeTheme()">Tamam</button></div>
+ </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* =====================================================================
+   İÇİNDEKİLER
+   1. Yardımcılar        4. Satranç motoru
+   2. Profil ve Elo      5. Oyun ve ekran
+   3. Ses                6. Çevrimiçi bağlantı (kod / link / QR)
+   ===================================================================== */
+
+/* ===== 1. YARDIMCILAR ===== */
+// UYGULAMA AYARI: mağaza/WebView uygulamasında davet linki çalışsın diye oyunun herkese açık web adresini yaz
+// (örn. "https://siten.com/patlatmalichess.html"). Boşsa uygulamada link yerine sadece 6 haneli kod paylaşılır.
+const APP_URL = "";
+const $ = id => document.getElementById(id);
+const NAME = {w: "Beyaz", b: "Siyah"};
+const GLYPH = {k:"♚\uFE0E", q:"♛\uFE0E", r:"♜\uFE0E", b:"♝\uFE0E", n:"♞\uFE0E", p:"♟\uFE0E"};
+const colorOf = p => p === p.toUpperCase() ? "w" : "b";   // büyük harf = beyaz taş
+const other = c => c === "w" ? "b" : "w";
+const inside = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+// Kare numarası = satır*8 + sütun (0 = a8, 63 = h1). Yönler:
+const KNIGHT = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const ORTHO  = [[1,0],[-1,0],[0,1],[0,-1]];
+const DIAG   = [[1,1],[1,-1],[-1,1],[-1,-1]];
+
+/* ===== 2. PROFİL VE ELO ===== */
+// Veriler tarayıcıda (localStorage) tutulur: { users:[{name,elo,w,l,d}], current:"ad" }
+const STORE = "patlatmalichess_v1";
+let db = {users: [], current: null};
+try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && Array.isArray(s.users)) db = s } catch (e) {}
+
+const theme = Object.assign({board: "ahsap", pieces: "ahsap"}, db.theme);
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(db)) } catch (e) {} };
+const me = () => db.users.find(u => u.name === db.current);
+
+const K_FACTOR = 32;
+const expected = (a, b) => 1 / (1 + 10 ** ((b - a) / 400));
+const newElo = (mine, theirs, score) => Math.max(0, Math.round(mine + K_FACTOR * (score - expected(mine, theirs))));
+
+let pendingPhoto = null;
+// Avatar: fotoğraf varsa onu, yoksa adın baş harfini (ya da verilen simgeyi) gösterir
+function setAv(el, photo, name, glyph) {
+  el.style.backgroundImage = photo ? 'url("' + photo + '")' : "";
+  el.textContent = photo ? "" : (glyph || (name || "?").trim().charAt(0).toUpperCase());
+  el.style.backgroundColor = photo ? "" : "hsl(" + [...(name || "?")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7) + " 45% 42%)";
+}
+// Seçilen fotoğrafı ortadan kare keser, 128x128 küçültür (hem kayıt hem rakibe gönderim küçük kalsın)
+function resizePhoto(file, cb) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const S = 128, c = document.createElement("canvas"), m = Math.min(img.width, img.height); c.width = c.height = S;
+      c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
+      cb(c.toDataURL("image/jpeg", .8));
+    };
+    img.onerror = () => cb(null); img.src = rd.result;
+  };
+  rd.onerror = () => cb(null); rd.readAsDataURL(file);
+}
+function pickPhoto(inp) {
+  const f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
+  resizePhoto(f, url => {
+    if (!url) { (me() ? $("lmsg") : $("regMsg")).textContent = "Fotoğraf okunamadı, başka bir tane dene."; return }
+    if (me()) setPhoto(url); else { pendingPhoto = url; setAv($("avSign"), url, "") }
+  });
+}
+function setPhoto(url) { const u = me(); if (!u) return; if (url) u.photo = url; else delete u.photo; save(); refreshProfile() }
+const okPhoto = p => typeof p === "string" && p.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p) ? p : null;
+
+function signIn() {
+  const name = $("nameIn").value.trim().slice(0, 16);
+  if (!name) { $("regMsg").textContent = "Lütfen bir ad yaz."; return }
+  let u = db.users.find(x => x.name === name);
+  if (!u) { u = {name, elo: 1000, w: 0, l: 0, d: 0}; db.users.push(u) }
+  if (pendingPhoto) { u.photo = pendingPhoto; pendingPhoto = null }
+  db.current = name; save();
+  refreshProfile(); view("lobby");
+  if (pendingRoom) { const c = pendingRoom; pendingRoom = null; joinRoom(c) }   // linkle gelen kişi kayıttan sonra odaya girer
+}
+function signOut() { db.current = null; save(); $("nameIn").value = ""; $("regMsg").textContent = ""; pendingPhoto = null; setAv($("avSign"), null, "", "📷"); view("signup") }
+function refreshProfile() {
+  const u = me(); if (!u) return;
+  $("pName").textContent = u.name; setAv($("avMe"), u.photo, u.name); $("bNoPhoto").classList.toggle("hide", !u.photo);
+  const sk = u.streak || 0, se = $("pStreak"); se.textContent = "🔥 " + sk; se.classList.toggle("hide", sk < 1);
+  $("pElo").textContent = u.elo; $("pW").textContent = u.w; $("pL").textContent = u.l; $("pD").textContent = u.d;
+}
+
+// Bitmiş çevrimiçi maçı puana işler. res: "w" | "b" | "draw". Her maç yalnızca bir kez sayılır.
+function finish(res) {
+  if (counted) return;
+  counted = true;
+  const u = me(), old = u.elo;
+  const score = res === "draw" ? 0.5 : res === my ? 1 : 0;
+  const prev = u.streak || 0, oprev = opp.streak || 0, bonus = score === 1 ? prev : 0;   // seri bonusu: önceki galibiyetten 1 fazla
+  u.elo = newElo(old, opp.elo, score) + bonus;
+  opp.elo = newElo(opp.elo, old, 1 - score) + (score === 0 ? oprev : 0);     // rakibin yeni puanı (ekranda göstermek için)
+  u.streak = score === 1 ? prev + 1 : score === 0 ? 0 : prev;                // kayıpta seri biter, beraberlikte korunur
+  opp.streak = score === 0 ? oprev + 1 : score === 1 ? 0 : oprev;
+  u[score === 1 ? "w" : score === 0 ? "l" : "d"]++;
+  save();
+  const diff = u.elo - old;
+  eloNote = "Elo " + (diff >= 0 ? "+" : "") + diff + (bonus ? " (🔥 seri bonusu +" + bonus + ")" : "") + " → " + u.elo + (u.streak ? "  🔥 " + u.streak + " galibiyet serisi" : (score === 0 && prev ? "  Seri bitti" : ""));
+}
+
+/* ===== 3. SES ===== */
+let audio = null, muted = false;
+function ac() {
+  try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume() } catch (e) {}
+  return audio;
+}
+function tone(freq, dur, type, vol, delay, freqEnd) {
+  if (muted) return; const a = ac(); if (!a) return;
+  const t = a.currentTime + (delay || 0), osc = a.createOscillator(), gain = a.createGain();
+  osc.type = type || "sine"; osc.frequency.setValueAtTime(freq, t);
+  if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+  gain.gain.setValueAtTime(vol || .2, t); gain.gain.exponentialRampToValueAtTime(.001, t + dur);
+  osc.connect(gain).connect(a.destination); osc.start(t); osc.stop(t + dur + .02);
+}
+// Taşın malzemesi tık sesini, tahtanın malzemesi gövde sesini belirler
+const PS = {   // f: tık frekansı, q: keskinlik, v: ses, s: sönüm, ring: [frekans, süre, ses] tınılar
+  klasik: {f: 1500, q: 1,   v: .35, s: 3, ring: []},
+  ahsap:  {f: 850,  q: 1.3, v: .5,  s: 4, ring: []},
+  mermer: {f: 3200, q: 2.5, v: .4,  s: 6, ring: [[2150, .12, .05]]},
+  metal:  {f: 2600, q: 3,   v: .3,  s: 5, ring: [[1760, .5, .06], [2640, .4, .04], [3950, .25, .025]]},
+  cam:    {f: 4800, q: 4,   v: .25, s: 6, ring: [[3136, .7, .06], [4200, .55, .04], [5300, .3, .02]]}
+};
+const BS = {   // f: gövde frekansı, d: süre, t: dalga, v: ses, k: tık yumuşatma (keçe sesi bastırır)
+  ahsap:  {f: 170, d: .13, t: "triangle", v: .38, k: 1},
+  ceviz:  {f: 130, d: .17, t: "triangle", v: .42, k: 1},
+  mermer: {f: 330, d: .09, t: "sine",     v: .28, k: 1.1},
+  yesil:  {f: 95,  d: .08, t: "sine",     v: .22, k: .55},
+  gece:   {f: 250, d: .11, t: "sine",     v: .3,  k: 1}
+};
+function hit(vol = 1, delay = 0) {
+  if (muted) return; const a = ac(); if (!a) return;
+  const P = PS[theme.pieces] || PS.ahsap, B = BS[theme.board] || BS.ahsap, t = a.currentTime + delay, jit = 1 + (Math.random() - .5) * .12;
+  const n = Math.floor(a.sampleRate * .07), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, P.s);
+  const src = a.createBufferSource(), bp = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = buf; bp.type = "bandpass"; bp.frequency.value = P.f * jit; bp.Q.value = P.q; g.gain.value = P.v * B.k * vol * 2.2;
+  src.connect(bp).connect(g).connect(a.destination); src.start(t);
+  tone(B.f * jit, B.d, B.t, B.v * vol, delay, B.f * .6);
+  P.ring.forEach(([f, dur, v]) => tone(f * jit, dur, "sine", v * vol * B.k, delay));
+}
+// Patlama: çatlama + gürleme + alçak dalga + enkaz çıtırtısı + yankı + temaya göre düşen taş sesleri
+function boomSound() {
+  if (muted) return; const a = ac(); if (!a) return;
+  const t = a.currentTime, out = a.createGain(); out.gain.value = .9;
+  const ir = a.createBuffer(2, a.sampleRate * 1.6, a.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.5) }
+  const conv = a.createConvolver(), wet = a.createGain(); conv.buffer = ir; wet.gain.value = .35;
+  out.connect(a.destination); out.connect(conv); conv.connect(wet).connect(a.destination);
+  const nz = (len, ftype, f0, f1, vol, dly = 0) => {
+    const n = Math.floor(a.sampleRate * len), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0), s0 = t + dly;
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = b; f.type = ftype; f.frequency.setValueAtTime(f0, s0); f.frequency.exponentialRampToValueAtTime(f1, s0 + len);
+    g.gain.setValueAtTime(vol, s0); g.gain.exponentialRampToValueAtTime(.001, s0 + len);
+    s.connect(f).connect(g).connect(out); s.start(s0);
+  };
+  nz(.12, "highpass", 3000, 800, .8);
+  nz(1.3, "lowpass", 2200, 60, 1);
+  nz(.5, "bandpass", 900, 300, .5, .05);
+  for (let i = 0; i < 12; i++) nz(.04, "bandpass", 1500 + Math.random() * 3000, 800, .25 * (1 - i / 14), .15 + Math.random() * .8);
+  const o = a.createOscillator(), g = a.createGain();
+  o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(30, t + .8);
+  g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .9);
+  o.connect(g).connect(out); o.start(t); o.stop(t + 1);
+  for (let i = 0; i < 5; i++) hit(.35 + Math.random() * .3, .25 + Math.random() * .6);
+}
+const snd = {
+  sel:   () => hit(.3),
+  move:  () => hit(1),
+  boom:  () => { hit(.8); boomSound() },
+  check: () => { hit(.8); tone(880, .12, "square", .1, .08); tone(880, .12, "square", .1, .23) },
+  win:   () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, "triangle", .25, i * .14)),
+  lose:  () => [392, 330, 262].forEach((f, i) => tone(f, .35, "sawtooth", .12, i * .2))
+};
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p) } catch (e) {} };
+function toggleMute() { muted = !muted; $("bMute").textContent = muted ? "🔇 Ses kapalı" : "🔊 Ses açık" }
+
+/* ===== 4. SATRANÇ MOTORU =====
+   Durum (s): { b: 64 kareli dizi, turn: "w"|"b", r: rok hakları, ep: geçerken alma karesi, blast: patlayan kareler } */
+const findKing = (b, c) => b.indexOf(c === "w" ? "K" : "k");
+
+// "sq" karesine "by" renginin taşı saldırıyor mu?
+function attacked(b, sq, by) {
+  const r = sq >> 3, c = sq & 7;
+  // Atomic kuralı: şahlar yan yanaysa birbirine şah çekemez
+  const ek = findKing(b, by);
+  if (ek >= 0 && Math.max(Math.abs((ek >> 3) - r), Math.abs((ek & 7) - c)) <= 1) return false;
+
+  const has = (rr, cc, type) => inside(rr, cc) && b[rr * 8 + cc] === (by === "w" ? type.toUpperCase() : type);
+  const pr = by === "w" ? r + 1 : r - 1;
+  if (has(pr, c - 1, "p") || has(pr, c + 1, "p")) return true;          // piyon
+  if (KNIGHT.some(([dr, dc]) => has(r + dr, c + dc, "n"))) return true; // at
+
+  // vezir / kale / fil: yönde ilk karşılaşılan taşa bak
+  const slide = (dirs, types) => dirs.some(([dr, dc]) => {
+    for (let rr = r + dr, cc = c + dc; inside(rr, cc); rr += dr, cc += dc) {
+      const p = b[rr * 8 + cc];
+      if (p) return colorOf(p) === by && types.includes(p.toLowerCase());
+    }
+    return false;
+  });
+  return slide(ORTHO, "rq") || slide(DIAG, "bq");
+}
+
+// Bir taşın kurallara bakmadan (şah güvenliği hariç) yapabileceği hamleler
+function pseudoMoves(s, from) {
+  const b = s.b, p = b[from], c = colorOf(p), type = p.toLowerCase();
+  const r = from >> 3, f = from & 7, out = [];
+  const add = (rr, cc, extra) => out.push({from, to: rr * 8 + cc, ...extra});
+
+  if (type === "p") {
+    const d = c === "w" ? -1 : 1, startRow = c === "w" ? 6 : 1;
+    if (!b[(r + d) * 8 + f]) {
+      add(r + d, f);
+      if (r === startRow && !b[(r + 2 * d) * 8 + f]) add(r + 2 * d, f, {dbl: 1});
+    }
+    for (const side of [-1, 1]) {
+      const rr = r + d, cc = f + side;
+      if (!inside(rr, cc)) continue;
+      const q = b[rr * 8 + cc];
+      if (q && colorOf(q) !== c) add(rr, cc, {cap: 1});
+      else if (!q && rr * 8 + cc === s.ep) add(rr, cc, {cap: 1, ep: 1});
+    }
+  } else if (type === "n" || type === "k") {
+    const steps = type === "n" ? KNIGHT : [...ORTHO, ...DIAG];
+    for (const [dr, dc] of steps) {
+      const rr = r + dr, cc = f + dc;
+      if (!inside(rr, cc)) continue;
+      const q = b[rr * 8 + cc];
+      if (!q) add(rr, cc);
+      else if (colorOf(q) !== c && type === "n") add(rr, cc, {cap: 1});  // şah taş alamaz
+    }
+  } else {
+    const dirs = [...(type !== "b" ? ORTHO : []), ...(type !== "r" ? DIAG : [])];
+    for (const [dr, dc] of dirs) {
+      for (let rr = r + dr, cc = f + dc; inside(rr, cc); rr += dr, cc += dc) {
+        const q = b[rr * 8 + cc];
+        if (!q) { add(rr, cc); continue }
+        if (colorOf(q) !== c) add(rr, cc, {cap: 1});
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+// Rok hakkını bitiren kareler: şah ya da kale oynar / alınır / patlarsa o haklar gider
+const RIGHTS_AT = {60: "KQ", 63: "K", 56: "Q",     // beyaz şah, h1 kalesi, a1 kalesi
+                    4: "kq",  7: "k",  0: "q"};    // siyah şah, h8 kalesi, a8 kalesi
+
+function castleMoves(s, c) {
+  const b = s.b, en = other(c), king = findKing(b, c);
+  if (king !== (c === "w" ? 60 : 4) || attacked(b, king, en)) return [];
+  const o = c === "w" ? 56 : 0, rook = c === "w" ? "R" : "r";
+  const kingside = c === "w" ? "K" : "k", queenside = c === "w" ? "Q" : "q";
+  const out = [];
+  if (s.r[kingside] && b[o + 7] === rook && !b[o + 5] && !b[o + 6] && !attacked(b, o + 5, en) && !attacked(b, o + 6, en))
+    out.push({from: king, to: o + 6, castle: {rf: o + 7, rt: o + 5, rook}});
+  if (s.r[queenside] && b[o] === rook && !b[o + 1] && !b[o + 2] && !b[o + 3] && !attacked(b, o + 2, en) && !attacked(b, o + 3, en))
+    out.push({from: king, to: o + 2, castle: {rf: o, rt: o + 3, rook}});
+  return out;
+}
+
+// Hamleyi uygular, yeni durumu döndürür (patlama dahil)
+function apply(s, m) {
+  const b = s.b.slice(), p = b[m.from], c = colorOf(p), r = {...s.r};
+  const touched = [m.from, m.to], blast = [];
+  b[m.from] = null;
+  if (m.ep) b[m.to + (c === "w" ? 8 : -8)] = null;                        // geçerken alınan piyon
+  if (m.castle) { b[m.castle.rf] = null; b[m.castle.rt] = m.castle.rook }
+  const promote = p.toLowerCase() === "p" && (m.to >> 3 === 0 || m.to >> 3 === 7);
+  b[m.to] = promote ? (c === "w" ? "Q" : "q") : p;                         // otomatik vezir
+  if (m.cap) {                                                             // 3x3 patlama
+    const R = m.to >> 3, C = m.to & 7;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!inside(R + dr, C + dc)) continue;
+      const q = (R + dr) * 8 + C + dc;
+      b[q] = null; blast.push(q); touched.push(q);
+    }
+  }
+  touched.forEach(q => { for (const x of RIGHTS_AT[q] || "") r[x] = 0 });
+  return {b, turn: other(c), r, ep: m.dbl ? (m.from + m.to) / 2 : -1, blast, mc: {...s.mc, [c]: (s.mc ? s.mc[c] : 0) + 1}};
+}
+
+// Sıradaki oyuncunun yasal hamleleri
+function legal(s) {
+  const c = s.turn, en = other(c), all = [];
+  s.b.forEach((p, i) => { if (p && colorOf(p) === c) all.push(...pseudoMoves(s, i)) });
+  all.push(...castleMoves(s, c));
+  return all.filter(m => {
+    if (s.mc && !s.mc[c] && s.b[m.from].toLowerCase() === "n") return false;   // ilk hamlede at oynanamaz
+    const n = apply(s, m), mine = findKing(n.b, c);
+    if (mine < 0) return false;                      // kendi şahını patlatamazsın
+    const theirs = findKing(n.b, en);
+    if (theirs < 0) return true;                     // rakip şahını patlattın
+    if (Math.max(Math.abs((mine >> 3) - (theirs >> 3)), Math.abs((mine & 7) - (theirs & 7))) <= 1) return false;   // şahlar yan yana gelemez
+    return !attacked(n.b, mine, en);                 // şahını açıkta bırakamazsın
+  });
+}
+
+// Oyunun durumu: devam ediyor mu, kim kazandı?
+let forced = null;   // süre dolması gibi tahtadan çıkmayan sonuçlar
+function status() {
+  if (forced) return {over: 1, res: forced.res, text: forced.text};
+  const wk = findKing(st.b, "w") >= 0, bk = findKing(st.b, "b") >= 0;
+  if (!wk && !bk) return {over: 1, res: "draw", text: "💥 Her iki şah da patladı: Berabere!"};
+  if (!wk || !bk) {
+    const win = wk ? "w" : "b";
+    return {over: 1, res: win, text: "💥 " + NAME[win] + " kazandı! " + NAME[other(win)] + " şahı patladı."};
+  }
+  const chk = attacked(st.b, findKing(st.b, st.turn), other(st.turn));
+  if (!legal(st).length) {
+    if (chk) { const win = other(st.turn); return {over: 1, res: win, text: "Mat! " + NAME[win] + " kazandı."} }
+    return {over: 1, res: "draw", text: "Pat: Berabere."};
+  }
+  if ((st.rep || 0) >= 3) return {over: 1, res: "draw", text: "Aynı pozisyon 3 kez tekrarlandı: Berabere."};
+  return {over: 0, chk, text: "Sıra: " + NAME[st.turn] + (chk ? " (Şah!)" : "")};
+}
+
+/* ===== PATLAMA EFEKTİ (canvas) =====
+   Parçalar: parlama, ateş topu, şok dalgası, kıvılcımlar, duman, uçuşan taşlar ve kıymıklar, ekran sarsıntısı. */
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fx = {list: [], on: false, last: 0, shake: 0, amp: 0};
+const rnd = (a, b) => a + Math.random() * (b - a);
+function fxLoop(now) {
+  const cv = $("fx"), ctx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(innerWidth * dpr) || cv.height !== Math.round(innerHeight * dpr)) { cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr) }
+  const dt = Math.min(.05, (now - fx.last) / 1000 || .016); fx.last = now;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
+  fx.list = fx.list.filter(e => e.draw(ctx, dt) !== false);
+  if (fx.shake > 0) { fx.shake -= dt; const m = Math.pow(Math.max(0, fx.shake / .5), 2) * fx.amp; $("bw").style.transform = "translate(" + rnd(-m, m) + "px," + rnd(-m, m) + "px)" }
+  else $("bw").style.transform = "";
+  if (fx.list.length || fx.shake > 0) requestAnimationFrame(fxLoop); else fx.on = false;
+}
+function explode(to, ghosts, flip) {
+  if (RM) return;
+  const r = $("board").getBoundingClientRect(), s = r.width / 8, add = e => fx.list.push(e);
+  const pos = q => { const k = flip ? 63 - q : q; return [r.left + ((k & 7) + .5) * s, r.top + ((k >> 3) + .5) * s] };
+  const [cx, cy] = pos(to);
+  const glow = (ctx, x, y, rad, stops) => {
+    rad = Math.max(rad, .1); const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    stops.forEach(([o, c]) => g.addColorStop(o, c)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+  };
+  // 1) ilk parlama
+  let a0 = 0;
+  add({draw(ctx, dt) { a0 += dt; const k = 1 - a0 / .22; if (k <= 0) return false; ctx.globalCompositeOperation = "lighter";
+    glow(ctx, cx, cy, s * 3.4, [[0, `rgba(255,250,230,${k})`], [.35, `rgba(255,200,90,${k * .6})`], [1, "rgba(255,120,0,0)"]]) }});
+  // 2) ateş topu: üst üste binen yumuşak ateş lekeleri
+  for (let i = 0; i < 16; i++) {
+    const ox = rnd(-1.1, 1.1) * s, oy = rnd(-1.1, 1.1) * s, life = rnd(.55, 1), R = rnd(.7, 1.5) * s; let a = -rnd(0, .14);
+    add({draw(ctx, dt) { a += dt; if (a < 0) return; const k = a / life; if (k >= 1) return false;
+      const al = Math.pow(1 - k, 1.4); ctx.globalCompositeOperation = "lighter";
+      glow(ctx, cx + ox, cy + oy - k * s * .4, R * (.35 + .9 * Math.sqrt(k)), [[0, `rgba(255,${240 - k * 120 | 0},${180 - k * 150 | 0},${al})`], [.45, `rgba(255,${150 - k * 90 | 0},20,${al * .75})`], [1, "rgba(160,30,0,0)"]]) }});
+  }
+  // 3) şok dalgası
+  let w = 0;
+  add({draw(ctx, dt) { w += dt; const k = w / .55; if (k >= 1) return false; const e = 1 - Math.pow(1 - k, 3);
+    ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = s * .3 * (1 - k) + 1; ctx.strokeStyle = `rgba(255,235,200,${.55 * (1 - k)})`;
+    ctx.beginPath(); ctx.arc(cx, cy, s * (.6 + 3.6 * e), 0, 7); ctx.stroke() }});
+  // 4) kıvılcımlar
+  for (let i = 0; i < 70; i++) {
+    let x = cx, y = cy, a = 0; const ang = rnd(0, 6.283), sp = rnd(3, 11) * s, life = rnd(.4, 1.1); let vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp - s * 1.5;
+    add({draw(ctx, dt) { a += dt; if (a >= life) return false; const px = x, py = y; vx *= 1 - 1.5 * dt; vy = vy * (1 - 1.5 * dt) + s * 9 * dt; x += vx * dt; y += vy * dt;
+      const k = a / life; ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.lineWidth = 2.2 * (1 - k) + .5;
+      ctx.strokeStyle = `rgba(255,${210 - k * 120 | 0},${90 - k * 70 | 0},${1 - k})`; ctx.beginPath(); ctx.moveTo(px - vx * .02, py - vy * .02); ctx.lineTo(x, y); ctx.stroke() }});
+  }
+  // 5) duman
+  for (let i = 0; i < 14; i++) {
+    let x = cx + rnd(-1.2, 1.2) * s, y = cy + rnd(-1, 1) * s, a = -rnd(.05, .3); const life = rnd(1.5, 2.4), R = rnd(.6, 1.3) * s, vx = rnd(-.3, .3) * s, vy = -rnd(.3, .8) * s;
+    add({draw(ctx, dt) { a += dt; if (a < 0) return; const k = a / life; if (k >= 1) return false; x += vx * dt; y += vy * dt * (1 - k);
+      const al = .5 * Math.sin(Math.min(1, k * 4) * 1.5708) * Math.pow(1 - k, 1.5); ctx.globalCompositeOperation = "source-over";
+      glow(ctx, x, y, R * (.6 + 1.2 * k), [[0, `rgba(50,44,40,${al})`], [.6, `rgba(70,64,60,${al * .6})`], [1, "rgba(80,75,70,0)"]]) }});
+  }
+  // 6) patlayan taşlar: kararıp savrulan taş + temanın renginde kıymıklar
+  const cs = getComputedStyle($("board")), cv = n => cs.getPropertyValue(n).trim() || "#888";
+  const F = `${s * .78}px "Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",system-ui,sans-serif`;
+  ghosts.forEach(({q, p}) => {
+    const [gx, gy] = pos(q), col = colorOf(p) === "w" ? [cv("--wa"), cv("--we")] : [cv("--ba"), cv("--be")], ch = GLYPH[p.toLowerCase()];
+    let dx = gx - cx, dy = gy - cy; const d = Math.hypot(dx, dy);
+    if (d < 1) { dx = rnd(-1, 1); dy = rnd(-1, 0) } else { dx /= d; dy /= d }
+    let x = gx, y = gy, rot = 0, a = 0, vx = dx * rnd(4, 8) * s, vy = dy * rnd(4, 8) * s - s * 3; const vr = rnd(-9, 9), life = rnd(.9, 1.3);
+    add({draw(ctx, dt) { a += dt; if (a >= life) return false; vy += s * 10 * dt; x += vx * dt; y += vy * dt; rot += vr * dt; const k = a / life;
+      ctx.globalCompositeOperation = "source-over"; ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.font = F; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 2; ctx.strokeStyle = col[1]; ctx.fillStyle = col[0];
+      ctx.globalAlpha = 1 - k * k; ctx.strokeText(ch, 0, 0); ctx.fillText(ch, 0, 0);
+      ctx.globalAlpha = (1 - k * k) * Math.min(1, k * 3) * .8; ctx.fillStyle = "#1a1109"; ctx.fillText(ch, 0, 0); ctx.restore() }});
+    for (let j = 0; j < 7; j++) {
+      let sx = gx, sy = gy, rt = rnd(0, 6), t = 0; const an = rnd(0, 6.283), sp = rnd(3, 9) * s, lf = rnd(.7, 1.2), sz = rnd(.07, .17) * s, vr2 = rnd(-14, 14); let wx = Math.cos(an) * sp, wy = Math.sin(an) * sp - s * 3;
+      add({draw(ctx, dt) { t += dt; if (t >= lf) return false; wy += s * 11 * dt; sx += wx * dt; sy += wy * dt; rt += vr2 * dt; const k = t / lf;
+        ctx.globalCompositeOperation = "source-over"; ctx.save(); ctx.translate(sx, sy); ctx.rotate(rt); ctx.globalAlpha = 1 - k * k; ctx.fillStyle = col[j % 2 ? 0 : 1];
+        ctx.beginPath(); ctx.moveTo(-sz, -sz * .5); ctx.lineTo(sz, -sz * .2); ctx.lineTo(sz * .3, sz); ctx.closePath(); ctx.fill(); ctx.restore() }});
+    }
+  });
+  // 7) sarsıntı
+  fx.shake = .5; fx.amp = s * .14;
+  if (!fx.on) { fx.on = true; fx.last = performance.now(); requestAnimationFrame(fxLoop) }
+}
+
+/* ===== TEMA (tahta ve taş) ===== */
+const BOARDS = {ahsap: "Ahşap", ceviz: "Ceviz", mermer: "Mermer", yesil: "Yeşil", gece: "Arduvaz"};
+const PIECES = {ahsap: "Ahşap", klasik: "Klasik", mermer: "Mermer", metal: "Gümüş-altın", cam: "Cam"};
+function applyTheme() {
+  if (!BOARDS[theme.board]) theme.board = "ahsap"; if (!PIECES[theme.pieces]) theme.pieces = "ahsap";
+  ["board", "pv", "pz"].forEach(id => { $(id).dataset.board = theme.board; $(id).dataset.pieces = theme.pieces });
+  db.theme = {...theme}; save();
+  $("chB").innerHTML = Object.entries(BOARDS).map(([k, n]) => `<button class="chip${theme.board === k ? " on" : ""}" onclick="setTheme('board','${k}')"><i class="sw" data-board="${k}"></i>${n}</button>`).join("");
+  $("chP").innerHTML = Object.entries(PIECES).map(([k, n]) => `<button class="chip${theme.pieces === k ? " on" : ""}" onclick="setTheme('pieces','${k}')"><span class="chipp" data-pieces="${k}"><i class="w">${GLYPH.n}</i><i class="b">${GLYPH.n}</i></span>${n}</button>`).join("");
+  $("pv").innerHTML = [0, 1].flatMap(r => [..."rnbqkp"].map((t, c) => `<div class="sq ${(r + c) % 2 ? "d" : "l"}"><span class="${r ? "w" : "b"}">${GLYPH[t]}</span></div>`)).join("");
+}
+function setTheme(k, v) { theme[k] = v; applyTheme(); hit(1) }
+function openTheme() { $("themeDlg").classList.remove("hide") }
+function closeTheme() { $("themeDlg").classList.add("hide") }
+
+/* ===== UYGULAMA: simge, manifest, yükleme, ekran açık kalsın ===== */
+let deferred = null, wl = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("bInstall").classList.remove("hide") });
+addEventListener("appinstalled", () => $("bInstall").classList.add("hide"));
+function installApp() { if (deferred) { deferred.prompt(); deferred = null; $("bInstall").classList.add("hide") } }
+async function keepAwake(on) {
+  try {
+    if (on && navigator.wakeLock && !wl) { wl = await navigator.wakeLock.request("screen"); wl.addEventListener("release", () => { wl = null }) }
+    else if (!on && wl) { await wl.release(); wl = null }
+  } catch (e) { wl = null }
+}
+function setupApp() {
+  try {
+    const icon = n => {
+      const c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d");
+      x.fillStyle = "#1b1a18"; x.fillRect(0, 0, n, n);
+      const g = x.createRadialGradient(n / 2, n * .56, n * .04, n / 2, n * .56, n * .46);
+      g.addColorStop(0, "#fff1c2"); g.addColorStop(.45, "#ff9a1f"); g.addColorStop(1, "rgba(200,40,0,0)");
+      x.fillStyle = g; x.fillRect(0, 0, n, n);
+      x.fillStyle = "#fff"; x.strokeStyle = "#1b1a18"; x.lineWidth = n * .02; x.textAlign = "center"; x.textBaseline = "middle";
+      x.font = (n * .5) + 'px "Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",sans-serif';
+      x.strokeText(GLYPH.n, n / 2, n * .54); x.fillText(GLYPH.n, n / 2, n * .54);
+      return c.toDataURL("image/png");
+    };
+    const link = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; document.head.appendChild(l) };
+    const i192 = icon(192), i512 = icon(512);
+    link("icon", i192); link("apple-touch-icon", icon(180));
+    const man = {name: "Patlatmalıchess", short_name: "Patlatmalı", display: "standalone", orientation: "portrait", background_color: "#1b1a18", theme_color: "#1b1a18",
+      start_url: location.href.split(/[?#]/)[0], icons: [{src: i192, sizes: "192x192", type: "image/png"}, {src: i512, sizes: "512x512", type: "image/png", purpose: "any maskable"}]};
+    link("manifest", URL.createObjectURL(new Blob([JSON.stringify(man)], {type: "application/manifest+json"})));
+  } catch (e) {}
+  document.addEventListener("contextmenu", e => e.preventDefault());
+  document.addEventListener("gesturestart", e => e.preventDefault());
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && mode) { ac(); keepAwake(true) } });
+}
+
+/* ===== 5. OYUN VE EKRAN ===== */
+let st;                          // tahta durumu
+let sel = null, moves = [];      // seçili kare ve onun hamleleri
+let last = [], boomSq = [];      // son hamle ve patlayan kareler
+let mode = null;                 // "local" | "online" | null
+let my = null;                   // çevrimiçi modda rengim
+let opp = null;                  // rakip: {name, elo}
+let played = 0;                  // bu maçta yapılan hamle sayısı
+let counted = false;             // bu maç puana işlendi mi?
+let eloNote = "", notice = "";   // Elo değişimi ve bağlantı uyarısı
+
+function initState() {
+  const b = [];
+  for (const ch of "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR") {
+    if (ch === "/") continue;
+    if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) b.push(null); else b.push(ch);
+  }
+  return {b, turn: "w", r: {K: 1, Q: 1, k: 1, q: 1}, ep: -1, blast: [], mc: {w: 0, b: 0}};
+}
+let hist = new Map();   // pozisyon -> kaç kez görüldü
+function posKey(s) {
+  const ep = s.ep >= 0 && legal(s).some(m => m.ep) ? s.ep : -1;   // geçerken alma yalnızca yapılabiliyorsa sayılır
+  return s.b.map(p => p || ".").join("") + s.turn + (s.r.K ? "K" : "") + (s.r.Q ? "Q" : "") + (s.r.k ? "k" : "") + (s.r.q ? "q" : "") + ep;
+}
+function record() { const k = posKey(st), n = (hist.get(k) || 0) + 1; hist.set(k, n); st.rep = n }
+function reset() { forced = null; hist = new Map(); st = initState(); record(); deadline = Date.now() + MOVE_MS; sel = null; moves = []; last = []; boomSq = []; played = 0; counted = false; eloNote = "" }
+
+// Hangi ekran görünsün: "signup" | "lobby" | "p2p" | "game"
+function view(v) { ["signup", "lobby", "p2p", "game"].forEach(id => $(id).classList.toggle("hide", id !== v)); document.body.dataset.v = v; keepAwake(v === "game") }
+
+function canMove() {
+  if (status().over) return false;
+  if (mode === "local") return true;
+  return mode === "online" && my === st.turn && !counted;
+}
+
+function render() {
+  const S = status(), king = findKing(st.b, st.turn), flip = my === "b", el = $("board");
+  el.innerHTML = "";
+  for (let k = 0; k < 64; k++) {
+    const i = flip ? 63 - k : k, p = st.b[i], d = document.createElement("div");
+    d.className = "sq " + (((i >> 3) + (i & 7)) % 2 ? "d" : "l");
+    if (i === sel) d.classList.add("sel");
+    if (last.includes(i)) d.classList.add("last");
+    if (boomSq.includes(i)) d.classList.add("boom");
+    if (i === king && S.chk && !S.over) d.classList.add("chk");
+    const m = moves.find(x => x.to === i);
+    if (m) { d.classList.add("mv"); if (m.cap) d.classList.add("cap") }
+    if (p) {
+      const span = document.createElement("span");
+      span.className = colorOf(p); span.textContent = GLYPH[p.toLowerCase()]; d.appendChild(span);
+    }
+    d.onclick = () => click(i);
+    el.appendChild(d);
+  }
+  $("msg").textContent = S.text + (eloNote ? "\n" + eloNote : "");
+  $("info").textContent = notice || (mode === "local" ? "Aynı cihazda iki kişilik oyun (Elo'yu etkilemez)" : "");
+  const on = mode === "online", top = on ? other(my) : "b";
+  [["Top", top], ["Bot", other(top)]].forEach(([id, c]) => {
+    const w = on ? (c === my ? {n: me().name, e: me().elo, p: me().photo, s: me().streak} : {n: opp.name, e: opp.elo, p: opp.photo, s: opp.streak}) : {n: NAME[c]};
+    setAv($("av" + id), w.p, w.n, on ? null : GLYPH.k);
+    $("n" + id).textContent = w.n; $("e" + id).textContent = on ? "Elo " + w.e + " · " + NAME[c] + (w.s > 0 ? " · 🔥" + w.s : "") : "";
+    $("p" + id).classList.toggle("turn", !S.over && st.turn === c);
+  });
+  $("bNew").classList.toggle("hide", !(S.over && mode));
+  clockOn = !S.over && !!mode; drawClock();
+}
+
+/* ===== HAMLE SÜRESİ: her hamle için 90 saniye; süresi dolan kaybeder ===== */
+const MOVE_MS = 90000;
+let deadline = Date.now() + MOVE_MS, clockOn = false;
+const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") };
+function drawClock() {
+  if (!mode) return;
+  const top = mode === "online" ? other(my) : "b", left = deadline - Date.now();
+  [["Top", top], ["Bot", other(top)]].forEach(([id, c]) => {
+    const active = clockOn && st.turn === c, el = $("clk" + id);
+    el.textContent = active ? fmt(left) : fmt(MOVE_MS);
+    el.classList.toggle("low", active && left <= 10000);
+  });
+}
+function timeUp(c, fromNet) {
+  if (!mode || status().over) return;
+  const win = other(c);
+  forced = {res: win, text: "⏱ Süre doldu: " + NAME[c] + " 90 saniyede hamle yapamadı. " + NAME[win] + " kazandı."};
+  if (mode === "online") { if (!fromNet) send({t: "timeout", c}); finish(win) }
+  render();
+  setTimeout(() => mode === "online" && win !== my ? snd.lose() : snd.win(), 0);
+}
+setInterval(() => {
+  if (!mode || !clockOn) return;
+  drawClock();
+  const left = deadline - Date.now();
+  if (left > 0) return;
+  if (mode === "local" || st.turn === my) timeUp(st.turn);        // kendi süren doldu
+  else if (left < -4000) timeUp(st.turn);                         // rakibin süresi doldu (ağ gecikmesi için 4 sn tolerans)
+}, 250);
+
+function click(i) {
+  if (!canMove()) return;
+  const p = st.b[i], m = moves.find(x => x.to === i);
+  if (m) { play(m); return }
+  if (p && colorOf(p) === st.turn && (mode === "local" || colorOf(p) === my)) {
+    sel = i; moves = legal(st).filter(x => x.from === i); snd.sel();
+  } else { sel = null; moves = [] }
+  render();
+}
+
+// Bir hamleyi oynar. fromNet=true ise hamle rakipten gelmiştir (tekrar gönderilmez).
+function play(m, fromNet) {
+  const before = st.b.slice(), mover = st.b[m.from];
+  st = apply(st, m); record(); deadline = Date.now() + MOVE_MS;
+  last = [m.from, m.to]; boomSq = st.blast; sel = null; moves = []; played++;
+  if (mode === "online" && !fromNet) send({t: "move", from: m.from, to: m.to});
+
+  const S = status();
+  if (S.over && mode === "online") finish(S.res);
+  render();
+  if (m.cap) {                                  // patlama efekti: patlayan taşlar savrulur
+    const gh = st.blast.filter(q => before[q] && q !== m.to).map(q => ({q, p: before[q]}));
+    if (before[m.to]) gh.push({q: m.to, p: before[m.to]});
+    gh.push({q: m.to, p: mover});
+    explode(m.to, gh, my === "b"); vib([40, 30, 80]);
+  }
+
+  if (boomSq.length) {                          // patlama animasyonunu 1 sn sonra kaldır
+    const mark = boomSq;
+    setTimeout(() => { if (boomSq === mark) { boomSq = []; document.querySelectorAll(".boom").forEach(e => e.classList.remove("boom")) } }, 3000);
+  }
+  if (S.over) {
+    if (m.cap) snd.boom();
+    setTimeout(() => S.res === "draw" ? snd.move() : (mode === "online" && S.res !== my ? snd.lose() : snd.win()), m.cap ? 700 : 0);
+  } else if (m.cap) snd.boom();
+  else if (S.chk) snd.check();
+  else snd.move();
+}
+
+function newGame() {
+  if (mode === "online") my = other(my);              // aynı rakiple sonraki maçta renkler değişir
+  reset();
+  if (mode === "online") { noteColor(); send({t: "new", color: my}) }
+  render();
+}
+// Bu rakiple en son hangi renkte oynadığımı hatırla (sonraki eşleşmede renk değişsin diye)
+function noteColor() {
+  const u = me(); if (!u || !opp || !opp.name || opp.name === "Rakip") return;
+  u.vs = u.vs || {}; delete u.vs[opp.name]; u.vs[opp.name] = my;
+  const k = Object.keys(u.vs); if (k.length > 100) delete u.vs[k[0]];
+  save();
+}
+function startLocal() { ac(); mode = "local"; my = null; reset(); view("game"); render() }
+
+function leave() {
+  if (mode === "online" && played > 0 && !counted) { finish(other(my)); send({t: "quit"}) }   // maç ortasında çıkmak = mağlubiyet
+  mode = null; my = null; opp = null; notice = ""; closeConn();
+  $("lmsg").textContent = "Arkadaşınla 6 haneli kod, link ya da QR ile eşleş. Sadece çevrimiçi maçlar Elo'yu etkiler.";
+  refreshProfile(); view("lobby");
+}
+
+/* ===== 6. ÇEVRİMİÇİ BAĞLANTI =====
+   Davet = 6 haneli oda kodu (link ve QR ile de paylaşılır). PeerJS'in ücretsiz aracı sunucusu iki oyuncuyu
+   tanıştırır; eşleştikten sonra hamleler doğrudan oyuncular arasında gider ({from,to} + küçük mesajlar). */
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";       // 0/O, 1/I gibi karışanlar yok
+const PREFIX = "patlatmali-";
+let peer = null, chan = null, invite = "", pendingRoom = null;
+const makeCode = () => Array.from({length: 6}, () => CODE_CHARS[Math.random() * CODE_CHARS.length | 0]).join("");
+
+function send(o) { try { chan.send(JSON.stringify(o)) } catch (e) { notice = "Mesaj gönderilemedi: bağlantı koptu."; render() } }
+function closeConn() { mmStop(); try { chan && chan.close() } catch (e) {} try { peer && peer.destroy() } catch (e) {} peer = chan = null }
+
+// Rakipten gelen mesajlar
+function onNet(m) {
+  if (m.t === "hello") {
+    opp = {name: String(m.name || "Rakip").slice(0, 16), elo: Number.isFinite(+m.elo) ? +m.elo : 1000, photo: okPhoto(m.photo), streak: Math.max(0, Math.min(999, +m.streak || 0))};
+    noteColor();
+  } else if (m.t === "new") {
+    if (m.color === "w" || m.color === "b") my = other(m.color);   // rakip yeni rengini bildirir, ben diğerini alırım
+    reset(); noteColor();
+  } else if (m.t === "move") {
+    const mv = legal(st).find(x => x.from === m.from && x.to === m.to);     // gelen hamleyi doğrula
+    if (mv && st.turn !== my && !status().over) { play(mv, true); return }
+  } else if (m.t === "timeout") {
+    if (m.c === st.turn && !status().over) { timeUp(m.c, true); return }
+  } else if (m.t === "quit" && played > 0 && !counted) {
+    finish(my); notice = "Rakip oyundan ayrıldı, maçı kazandın.";
+  }
+  render();
+}
+
+// Bağlantı kurulunca oyunu başlat
+function wire(conn, color) {
+  chan = conn;
+  conn.on("open", () => {
+    ac(); mode = "online"; my = color; opp = {name: "Rakip", elo: 1000}; notice = "";
+    reset(); view("game"); render();
+    send({t: "hello", ...myInfo()});
+  });
+  conn.on("data", d => { let m; try { m = JSON.parse(d) } catch (x) { return } if (m) onNet(m) });
+  conn.on("close", () => { if (mode === "online") { notice = "Rakibin bağlantısı koptu."; render() } });
+}
+
+// Bağlantı ekranı: code verilirse davet (kod+link+QR), form=true ise kod giriş kutusu
+function showPanel({title, code, form}) {
+  view("p2p");
+  $("p2t").textContent = title;
+  $("roomCode").textContent = code || "";
+  const link = (APP_URL || location.origin + location.pathname) + "?oda=" + code;
+  const linkWorks = !!APP_URL || /^https?:$/.test(location.protocol);   // dosyadan / uygulamadan açıldıysa link çalışmaz, kod paylaşılır
+  invite = code ? (linkWorks ? link : code) : "";
+  $("qr").innerHTML = ""; $("pzBox").classList.add("hide");
+  if (code && linkWorks && window.QRCode) new QRCode($("qr"), {text: link, width: 160, height: 160});
+  const toggle = (id, on) => $(id).classList.toggle("hide", !on);
+  toggle("pcopy", !!code); $("pcopy").textContent = linkWorks ? "🔗 Linki kopyala" : "📋 Kodu kopyala";
+  toggle("codeIn", !!form); toggle("pgo", !!form);
+}
+const noNet = () => { if (window.Peer) return false; $("lmsg").textContent = "Bağlantı kütüphanesi yüklenemedi. İnternetini kontrol et."; return true };
+
+/* ===== BEKLEME BULMACASI: 1 hamlede mat. Çözdükçe yenisi gelir =====
+   p: tahta (FEN yerleşimi), s: oynayan taraf, a: matı veren hamle(ler) */
+const PUZ = [
+  {p: "6k1/5ppp/8/8/8/8/8/R3K3", s: "w", a: ["a1a8"]},
+  {p: "7k/8/6K1/8/8/8/8/5Q2", s: "w", a: ["f1f8"]},
+  {p: "6rk/6pp/8/6N1/8/8/8/6K1", s: "w", a: ["g5f7"]},
+  {p: "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR", s: "b", a: ["d8h4"]},
+  {p: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR", s: "w", a: ["h5f7"]},
+  {p: "7k/R7/8/8/8/8/8/1R4K1", s: "w", a: ["b1b8"]},
+  {p: "k7/8/1K6/8/8/8/8/6Q1", s: "w", a: ["g1g8"]},
+  {p: "7k/8/5K2/6Q1/8/8/8/8", s: "w", a: ["g5g7"]},
+  {p: "8/8/8/8/8/5K1k/8/6R1", s: "w", a: ["g1h1"]},
+  {p: "6k1/8/6K1/8/8/8/8/R7", s: "w", a: ["a1a8"]},
+  {p: "6k1/5ppp/8/8/8/8/Q4PPP/6K1", s: "w", a: ["a2a8"]},
+  {p: "6k1/5ppp/8/8/8/8/1B3PPP/4R1K1", s: "w", a: ["e1e8"]},
+  {p: "7k/6pp/8/8/8/8/8/5RK1", s: "w", a: ["f1f8"]}
+];
+let pzOrder = [], pzI = 0, pzB = [], pzSide = "w", pzSel = null, pzCur = null, pzSolved = 0, pzLock = false;
+const sqName = i => "abcdefgh"[i & 7] + (8 - (i >> 3));
+function pzNext() {
+  if (pzI >= pzOrder.length) {                                   // hepsi bitti: karıştırıp yeniden başla
+    const last = pzOrder[pzOrder.length - 1];
+    pzOrder = PUZ.map((_, i) => i).sort(() => Math.random() - .5);
+    if (pzOrder[0] === last && pzOrder.length > 1) pzOrder.push(pzOrder.shift());
+    pzI = 0;
+  }
+  pzCur = PUZ[pzOrder[pzI++]]; pzSide = pzCur.s; pzSel = null; pzLock = false;
+  pzB = [];
+  for (const ch of pzCur.p.replace(/\//g, "")) { if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) pzB.push(null); else pzB.push(ch) }
+  $("pzT").textContent = (pzSide === "w" ? "Beyaz" : "Siyah") + " oynar: 1 hamlede mat et" + (pzSolved ? "  ·  Çözülen: " + pzSolved : "");
+  $("pzM").textContent = ""; $("pz").className = "";
+  pzDraw();
+}
+function pzDraw() {
+  const el = $("pz"), flip = pzSide === "b"; el.innerHTML = "";
+  for (let k = 0; k < 64; k++) {
+    const i = flip ? 63 - k : k, p = pzB[i], d = document.createElement("div");
+    d.className = "sq " + (((i >> 3) + (i & 7)) % 2 ? "d" : "l") + (i === pzSel ? " sel" : "");
+    if (p) { const sp = document.createElement("span"); sp.className = colorOf(p); sp.textContent = GLYPH[p.toLowerCase()]; d.appendChild(sp) }
+    d.onclick = () => pzClick(i);
+    el.appendChild(d);
+  }
+}
+function pzClick(i) {
+  if (pzLock || !mm) return;
+  const p = pzB[i];
+  if (p && colorOf(p) === pzSide) { pzSel = pzSel === i ? null : i; snd.sel(); pzDraw(); return }   // kendi taşını seç
+  if (pzSel === null) return;
+  const mv = sqName(pzSel) + sqName(i);
+  if (pzCur.a.includes(mv)) {                                    // doğru: mat!
+    pzB[i] = pzB[pzSel]; pzB[pzSel] = null; pzSel = null; pzLock = true; pzSolved++; snd.move();
+    pzDraw(); $("pz").className = "ok"; $("pzM").textContent = "✔ Mat! Doğru bildin. Çözülen: " + pzSolved;
+    setTimeout(() => { if (mm) pzNext() }, 1400);
+  } else {                                                       // yanlış
+    pzSel = null; pzDraw(); $("pz").className = "no"; $("pzM").textContent = "✘ Bu hamle mat değil, tekrar dene.";
+    setTimeout(() => { $("pz").classList.remove("no") }, 400);
+  }
+}
+function pzHint() {
+  if (pzLock || !pzCur) return;
+  const f = pzCur.a[0]; pzSel = "abcdefgh".indexOf(f[0]) + (8 - +f[1]) * 8; pzDraw(); $("pzM").textContent = "💡 Bu taşla oyna."
+}
+function pzSkip() { if (mm) pzNext() }
+
+/* ===== OTOMATİK RAKİP BULMA (en fazla ±200 Elo) =====
+   Sunucu yok: Elo'ya göre 200'lük gruplar ve her grupta birkaç "bekleme yuvası" var. Oyuncu önce komşu gruplardaki
+   yuvaları tarar; kimse yoksa kendi grubunda yuva açıp bekler, birkaç saniyede bir yeniden tarar. Eşleşmeden önce
+   iki taraf da rakibin Elo'sunu kontrol eder, fark 200'den büyükse eşleşme reddedilir. */
+const MM_RANGE = 200, MM_SLOTS = 6, MMP = PREFIX + "mm-";
+let mm = null;
+const bucket = e => Math.max(0, Math.floor(e / MM_RANGE));
+const myInfo = () => ({name: me().name, elo: me().elo, photo: me().photo || "", streak: me().streak || 0});
+const eloOk = e => Number.isFinite(+e) && Math.abs(+e - me().elo) <= MM_RANGE;
+function mmStop() { if (mm) { mm.dead = true; mm.timers.forEach(clearTimeout); mm = null } }
+const mmLater = (run, fn, ms) => run.timers.push(setTimeout(() => { if (mm === run && !run.dead) fn() }, ms));
+const mmSay = t => { if ($("p2t")) $("p2t").textContent = t };
+const mmKill = c => { try { c.close() } catch (e) {} };
+const mmSend = (c, o) => { try { c.send(JSON.stringify(o)) } catch (e) {} };
+
+function matchStart() {
+  ac(); if (noNet()) return;
+  closeConn();
+  mm = {dead: false, timers: [], pending: null};
+  showPanel({title: "Rakip aranıyor… (en fazla ±" + MM_RANGE + " Elo farkı). Beklerken bulmaca çöz:"});
+  $("pzBox").classList.remove("hide"); pzSolved = 0; pzNext();
+  mmScan();
+}
+
+// Eşleşme tamam: oyunu başlat
+function enterGame(conn, color, info) {
+  mmStop(); chan = conn; ac(); mode = "online"; my = color; notice = "";
+  opp = {name: String(info.name || "Rakip").slice(0, 16), elo: Number.isFinite(+info.elo) ? +info.elo : 1000, photo: okPhoto(info.photo), streak: Math.max(0, Math.min(999, +info.streak || 0))};
+  conn.on("close", () => { if (mode === "online" && chan === conn) { notice = "Rakibin bağlantısı koptu."; render() } });
+  noteColor(); reset(); view("game"); render();
+}
+// El sıkışma bitene kadar mm_ mesajları, sonra normal oyun mesajları
+function mmBind(c, onShake) {
+  c.on("data", d => { let m; try { m = JSON.parse(d) } catch (x) { return } if (m) { if (c === chan) onNet(m); else onShake(m) } });
+}
+
+// Komşu gruplardaki yuvalara aynı anda bağlanmayı dene
+function mmScan() {
+  const run = mm; if (!run || run.dead) return;
+  try { peer && peer.destroy() } catch (e) {} peer = null;
+  const b = bucket(me().elo), ids = [];
+  for (const bk of [b, b - 1, b + 1]) if (bk >= 0) for (let i = 0; i < MM_SLOTS; i++) ids.push(MMP + bk + "-" + i);
+  const p = peer = new Peer(), conns = [];
+  let done = false;
+  p.on("open", () => {
+    for (const id of ids) {
+      const c = p.connect(id, {reliable: true}); conns.push(c);
+      c.on("open", () => mmSend(c, {t: "mm_hello", ...myInfo()}));
+      mmBind(c, m => {
+        if (done || mm !== run) return;
+        if (m.t === "mm_accept" && eloOk(m.elo)) {
+          done = true; conns.forEach(x => { if (x !== c) mmKill(x) });
+          mmSend(c, {t: "mm_go"}); enterGame(c, m.color === "w" ? "b" : m.color === "b" ? "w" : "b", m);
+        }
+      });
+    }
+    mmLater(run, () => { if (!done) { done = true; mmHost(0) } }, 3500);       // kimse yok: kendi yuvanı aç
+  });
+  p.on("error", e => { if (e.type !== "peer-unavailable" && !done) { done = true; mmStop(); mmSay("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.") } });
+}
+
+// Kendi Elo grubunda yuva açıp beklemek
+function mmHost(slot) {
+  const run = mm; if (!run || run.dead) return;
+  try { peer && peer.destroy() } catch (e) {} peer = null; run.pending = null;
+  if (slot >= MM_SLOTS) { mmLater(run, mmScan, 1500); return }
+  const p = peer = new Peer(MMP + bucket(me().elo) + "-" + slot);
+  p.on("open", () => {
+    const wait = () => { if (run.pending) mmLater(run, wait, 1500); else mmScan() };
+    mmLater(run, wait, 5000 + Math.random() * 5000);                          // bir süre bekle, sonra tekrar tara
+  });
+  p.on("connection", c => {
+    mmBind(c, m => {
+      if (mm !== run || run.dead) return;
+      if (m.t === "mm_hello") {
+        if (!run.pending && eloOk(m.elo)) {
+          run.pending = c; c.__info = m;
+          c.__color = (me().vs || {})[m.name] === "w" ? "b" : "w";                // bu rakiple geçen sefer beyazsam şimdi siyah
+          mmSend(c, {t: "mm_accept", ...myInfo(), color: c.__color});
+        }
+        else { mmSend(c, {t: "mm_busy"}); setTimeout(() => mmKill(c), 400) }
+      } else if (m.t === "mm_go" && run.pending === c) enterGame(c, c.__color || "w", c.__info);
+    });
+    c.on("close", () => { if (mm === run && run.pending === c) run.pending = null });
+  });
+  p.on("error", e => {
+    if (e.type === "unavailable-id") mmHost(slot + 1);                         // yuva dolu: sonrakini dene
+    else if (e.type !== "peer-unavailable") { mmStop(); mmSay("Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.") }
+  });
+}
+
+// Kurucu: kod üret, birinin katılmasını bekle
+function hostStart(tries = 0) {
+  ac(); if (noNet()) return;
+  closeConn();
+  const code = makeCode();
+  showPanel({title: "Hazırlanıyor…"});
+  peer = new Peer(PREFIX + code);
+  peer.on("open", () => showPanel({title: "Kodu arkadaşına gönder. Girince oyun başlar:", code}));
+  peer.on("connection", c => { if (chan) c.close(); else wire(c, "w") });
+  peer.on("error", e => {
+    if (e.type === "unavailable-id" && tries < 5) hostStart(tries + 1);     // kod başkasında, yenisini dene
+    else $("p2t").textContent = "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.";
+  });
+}
+
+// Katılan: kod giriş kutusunu göster
+function guestStart() { ac(); if (noNet()) return; showPanel({title: "Arkadaşının 6 haneli kodunu yaz:", form: true}) }
+
+// Katılan: koda bağlan (kod yazılmışsa o, yoksa kutudaki)
+function joinRoom(code) {
+  code = (code || $("codeIn").value).trim().toUpperCase();
+  if (noNet()) return;
+  showPanel({title: "Bağlanılıyor…", form: true}); $("codeIn").value = code;
+  if (code.length !== 6) { $("p2t").textContent = "Kod 6 haneli olmalı."; return }
+  ac(); closeConn();
+  const mine = peer = new Peer();
+  peer.on("open", () => wire(peer.connect(PREFIX + code, {reliable: true}), "b"));
+  peer.on("error", e => { $("p2t").textContent = e.type === "peer-unavailable" ? "Bu kodla açık bir oda bulunamadı." : "Bağlantı kurulamadı." });
+  setTimeout(() => { if (peer === mine && mode !== "online") $("p2t").textContent = "Bağlantı kurulamadı. Kodu kontrol edip tekrar dene." }, 12000);
+}
+
+async function copyInvite() {
+  const btn = $("pcopy"), label = btn.textContent;
+  try { await navigator.clipboard.writeText(invite); btn.textContent = "✅ Kopyalandı" }
+  catch (e) { btn.textContent = "Kopyalanamadı: " + invite }
+  setTimeout(() => { btn.textContent = label }, 2000);
+}
+
+/* ===== BAŞLANGIÇ: kayıtlı oyuncu varsa lobi, yoksa kayıt ekranı. Linkte ?oda=KOD varsa o odaya katıl ===== */
+const room = (new URLSearchParams(location.search).get("oda") || "").toUpperCase();
+if (room) { try { history.replaceState(null, "", location.pathname) } catch (e) {} }
+applyTheme(); setAv($("avSign"), null, "", "📷"); setupApp();
+refreshProfile();
+if (me()) { view("lobby"); if (room.length === 6) joinRoom(room) }
+else { view("signup"); if (room.length === 6) pendingRoom = room }
+</script>
+</body>
+</html>
